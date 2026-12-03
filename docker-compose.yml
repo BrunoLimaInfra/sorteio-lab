@@ -1,0 +1,42 @@
+# "Receita" do sistema: liga o banco de dados e o site juntos.
+# Uso:  docker compose up -d --build
+
+services:
+  # Container 1: banco de dados PostgreSQL
+  banco:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sorteio
+      POSTGRES_USER: sorteio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      # Onde os dados ficam guardados (sobrevivem a reinicios)
+      - dados_banco:/var/lib/postgresql/data
+      # Script que cria as tabelas na primeira vez que o banco liga
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sorteio -d sorteio"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Sem "ports": o banco NAO fica exposto na internet,
+    # so o container do site consegue falar com ele.
+
+  # Container 2: o site do sorteio (Node.js)
+  site:
+    build: ./app
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://sorteio:${POSTGRES_PASSWORD}@banco:5432/sorteio
+      ADMIN_USER: ${ADMIN_USER}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    ports:
+      # porta 80 do servidor -> porta 3000 do container
+      - "80:3000"
+    depends_on:
+      banco:
+        condition: service_healthy
+
+volumes:
+  dados_banco:

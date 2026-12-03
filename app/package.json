@@ -1,0 +1,14 @@
+{
+  "name": "sorteio-lab",
+  "version": "1.0.0",
+  "description": "Sistema de sorteio - laboratorio AWS",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.13.1"
+  }
+}

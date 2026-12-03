@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sorteio de Informática</title>
+  <style>
+    :root {
+      --fundo: #f4f6fb; --cartao: #ffffff; --texto: #1d2433; --suave: #5b6476;
+      --destaque: #2f6fed; --destaque-escuro: #1f55c4; --borda: #dde2ec;
+      --ok: #1a7f4b; --erro: #c0362c;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: var(--fundo); color: var(--texto); line-height: 1.5; }
+    header { background: linear-gradient(135deg, #1f55c4, #2f6fed); color: #fff;
+             padding: 48px 16px 64px; text-align: center; }
+    header h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 4vw, 2.6rem); }
+    header p { margin: 0; opacity: .9; }
+    main { max-width: 960px; margin: -40px auto 48px; padding: 0 16px; }
+    .produtos { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+    .produto { background: var(--cartao); border: 2px solid var(--borda); border-radius: 14px;
+               padding: 20px 16px; text-align: center; cursor: pointer; transition: .15s; }
+    .produto:hover { border-color: var(--destaque); transform: translateY(-2px); }
+    .produto.selecionado { border-color: var(--destaque); box-shadow: 0 0 0 3px rgba(47,111,237,.2); }
+    .produto .icone { font-size: 2.6rem; }
+    .produto h3 { margin: 8px 0 4px; font-size: 1.05rem; }
+    .produto p { margin: 0; color: var(--suave); font-size: .88rem; }
+    form { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px;
+           padding: 24px; margin-top: 24px; }
+    form h2 { margin-top: 0; }
+    label { display: block; font-weight: 600; margin: 14px 0 6px; }
+    input[type=text], input[type=email], input[type=tel] {
+      width: 100%; padding: 12px; border: 1px solid var(--borda); border-radius: 8px; font-size: 1rem; }
+    input:focus { outline: 2px solid var(--destaque); border-color: transparent; }
+    .aceite { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0; font-weight: 400; }
+    .aceite input { margin-top: 4px; }
+    button { width: 100%; padding: 14px; background: var(--destaque); color: #fff; border: 0;
+             border-radius: 8px; font-size: 1.05rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: var(--destaque-escuro); }
+    button:disabled { opacity: .6; cursor: wait; }
+    .aviso { margin-top: 16px; padding: 12px; border-radius: 8px; display: none; }
+    .aviso.ok { display: block; background: #e6f5ec; color: var(--ok); }
+    .aviso.erro { display: block; background: #fbe9e7; color: var(--erro); }
+    #produto-escolhido { color: var(--suave); }
+    footer { text-align: center; color: var(--suave); font-size: .85rem; padding-bottom: 32px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎉 Sorteio de Informática</h1>
+    <p>Escolha um produto, cadastre-se e concorra!</p>
+  </header>
+
+  <main>
+    <section class="produtos" id="produtos" aria-label="Produtos do sorteio">
+      <p>Carregando produtos...</p>
+    </section>
+
+    <form id="formulario" novalidate>
+      <h2>Cadastro</h2>
+      <p id="produto-escolhido">Clique em um produto acima para escolher.</p>
+
+      <label for="nome">Nome completo</label>
+      <input type="text" id="nome" required maxlength="120" autocomplete="name">
+
+      <label for="email">E-mail</label>
+      <input type="email" id="email" required maxlength="160" autocomplete="email">
+
+      <label for="telefone">Telefone com DDD (opcional)</label>
+      <input type="tel" id="telefone" maxlength="20" autocomplete="tel" placeholder="(21) 99999-9999">
+
+      <label class="aceite">
+        <input type="checkbox" id="aceite">
+        <span>Concordo que meus dados sejam usados apenas para este sorteio e para contato
+        caso eu seja sorteado(a), conforme a LGPD.</span>
+      </label>
+
+      <button type="submit" id="botao">Quero participar</button>
+      <div class="aviso" id="aviso" role="status"></div>
+    </form>
+  </main>
+
+  <footer>Projeto de laboratório — AWS + Docker + GitHub</footer>
+
+  <script>
+    let produtoSelecionado = null;
+
+    async function carregarProdutos() {
+      const area = document.getElementById("produtos");
+      try {
+        const resposta = await fetch("/api/produtos");
+        const produtos = await resposta.json();
+        area.innerHTML = "";
+        produtos.forEach((p) => {
+          const cartao = document.createElement("div");
+          cartao.className = "produto";
+          cartao.tabIndex = 0;
+          cartao.innerHTML = '<div class="icone"></div><h3></h3><p></p>';
+          cartao.querySelector(".icone").textContent = p.imagem;
+          cartao.querySelector("h3").textContent = p.nome;
+          cartao.querySelector("p").textContent = p.descricao;
+          const escolher = () => {
+            document.querySelectorAll(".produto").forEach((c) => c.classList.remove("selecionado"));
+            cartao.classList.add("selecionado");
+            produtoSelecionado = p.id;
+            document.getElementById("produto-escolhido").textContent = "Produto escolhido: " + p.nome;
+          };
+          cartao.addEventListener("click", escolher);
+          cartao.addEventListener("keydown", (e) => { if (e.key === "Enter") escolher(); });
+          area.appendChild(cartao);
+        });
+      } catch (e) {
+        area.innerHTML = "<p>Não foi possível carregar os produtos.</p>";
+      }
+    }
+
+    function mostrarAviso(texto, tipo) {
+      const aviso = document.getElementById("aviso");
+      aviso.textContent = texto;
+      aviso.className = "aviso " + tipo;
+    }
+
+    document.getElementById("formulario").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!produtoSelecionado) return mostrarAviso("Escolha um produto antes de se cadastrar.", "erro");
+
+      const botao = document.getElementById("botao");
+      botao.disabled = true;
+      try {
+        const resposta = await fetch("/api/inscricoes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            nome: document.getElementById("nome").value,
+            email: document.getElementById("email").value,
+            telefone: document.getElementById("telefone").value,
+            produto_id: produtoSelecionado,
+            aceite_lgpd: document.getElementById("aceite").checked,
+          }),
+        });
+        const dados = await resposta.json();
+        if (resposta.ok) {
+          mostrarAviso(dados.mensagem, "ok");
+          e.target.reset();
+        } else {
+          mostrarAviso(dados.erro, "erro");
+        }
+      } catch (erro) {
+        mostrarAviso("Falha de conexão. Tente novamente.", "erro");
+      } finally {
+        botao.disabled = false;
+      }
+    });
+
+    carregarProdutos();
+  </script>
+</body>
+</html>
