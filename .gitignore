@@ -1,0 +1,7 @@
+# Arquivos que o Git deve IGNORAR (nao vao para o GitHub)
+
+# Senhas e configuracoes reais
+.env
+
+# Bibliotecas baixadas pelo npm
+node_modules/
